@@ -41,8 +41,7 @@ button.clue{display:block;border:0;background:none;padding:4px 0;margin:-4px 0;t
 #machine>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #inner{position:relative;max-width:560px;height:100%;margin:auto;padding:22px 8px 12px;display:flex;flex-direction:column;justify-content:space-between}
 #roller{position:absolute;z-index:1;top:-10px;left:50%;transform:translateX(-50%);width:min(98%,590px);height:24px;border-radius:9px 11px 8px 12px;background:linear-gradient(#57504a,#1d1917 70%)}
-#roller::before,#roller::after{content:"";position:absolute;top:1px;width:18px;height:22px;background:#c4a35c;box-shadow:inset -5px 0 0 rgba(40,20,5,.35);border-radius:5px}
-#roller::before{left:-7px}#roller::after{right:-7px}
+.knob{position:absolute;top:-3px;left:-5px;width:22px;height:30px;overflow:visible}.knob+.knob{left:auto;right:-5px}
 #say{text-align:center;font-size:16px;font-weight:600;line-height:1.25;min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 10px}
 #peek,#swap{flex:none;min-height:40px;padding:0 12px;border:2px solid #86a88f;border-radius:11px 14px 10px 13px;background:none;font-size:15px;font-weight:700}#peek[aria-pressed=true]{background:#e0983c;border-color:#e0983c;color:#2e1a08}
 #say{gap:10px}
@@ -87,9 +86,9 @@ dialog #nsave,dialog #shut{background:#1f4f41;color:#fff1d2}
 .code{font:400 44px/1 'Special Elite','Courier New',monospace;letter-spacing:.16em;color:#1f4f41}
 
 /* nameplate on the roller */
-#plate{position:absolute;z-index:2;top:-17px;left:50%;transform:translateX(-50%);width:252px;height:36px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
-#plate svg{position:absolute;inset:0;width:100%;height:100%}
-#plate span{position:relative;padding-top:3px;white-space:nowrap;font:400 18px/1 'Special Elite','Courier New',monospace;color:#f3d995;text-shadow:-.6px -.8px 0 #fff3c9,.7px .9px 0 #5a3c10,1.2px 1.7px 0 #3a2508,1.6px 2.6px 2px rgba(20,10,0,.75)}
+#plate{position:absolute;z-index:2;top:-16px;left:50%;transform:translateX(-50%);width:236px;height:34px;display:flex;align-items:center;justify-content:center;will-change:transform}
+#plate svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#plate span{position:relative;padding:2px 4px 0 0;white-space:nowrap;font:400 18px/1 'Special Elite','Courier New',monospace;color:#f0dba0;text-shadow:1px 1px 0 #573d16,1.6px 1.8px 0 #573d16}
 #inner{padding-top:26px}
 .k.given b{border-color:#ff9a76;box-shadow:0 0 0 2px #ff9a76}
 .hurry{color:#ffb08a}
@@ -108,4 +107,4 @@ dialog #nsave,dialog #shut{background:#1f4f41;color:#fff1d2}
 #confetti b{position:absolute;top:-44px;width:34px;height:34px;padding-top:4px;display:flex;align-items:center;justify-content:center;border:2px solid #b18b4c;border-radius:50%;background:#efdcae;color:#2a2418;font:400 19px/1 'Special Elite','Courier New',monospace;animation:fall 3s linear both}
 @keyframes fall{to{transform:translateY(110vh) rotate(var(--spin))}}
 @media (prefers-reduced-motion:reduce){.flame,.glow,.stamp,#confetti b{animation:none!important}}
-@media(max-height:620px){#inner{padding-top:20px}#plate{width:216px;height:30px;top:-14px}#plate span{font-size:15px}}
+@media(max-height:620px){#inner{padding-top:20px}#plate{width:201px;height:29px;top:-14px}#plate span{font-size:15px}}
