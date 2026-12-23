@@ -412,7 +412,7 @@ let ticked = Date.now();
 setInterval(() => {
   const now = Date.now(), gap = now - ticked; ticked = now;
   if (!S.timer || !typingNow()) return;
-  if (document.querySelector('dialog[open]') && mine() && U.due) U.due += gap;   // reading the rules stops my clock
+  if (document.querySelector('dialog[open]') && mine() && U.due) U.due = Math.min(U.due + gap, now + S.timer * 1000);   // reading the rules stops my clock
   const t = clock(); if (!t || PARTNER.status?.()) return;
   $('best').textContent = t;
   if (t === '0:00' && mine() && !U.fault) timeUp();
