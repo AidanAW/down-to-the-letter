@@ -1,11 +1,11 @@
 // The other chair, when it is Claude. Used by the version that runs as a Claude artifact.
-let asking=0,claude=null,waiting=null;
+let asking=0,sampler=null,waiting=null;
 const PATIENCE=30000;                             // after this long, offer a retry (a late answer still counts)
 const reach=async()=>{try{return await(window.claude?.use?.('sample')??null)}catch{return null}};
-reach().then(c=>{claude??=c});
+reach().then(c=>{sampler??=c});
 async function ask(id,prompt){                    // one question to Claude, dropped if we have since asked again
  const c=new AbortController();waiting?.abort();waiting=c;
- const a=await claude.json(prompt,{cache:false,signal:c.signal});
+ const a=await sampler.json(prompt,{cache:false,signal:c.signal});
  if(id===asking)U.fault='';
  return a}
 const PARTNER={
@@ -28,9 +28,9 @@ const PARTNER={
   U.busy=giving?(S.word?'Claude is tapping away…':'Claude is choosing a word…'):'Claude is thinking…';U.fault='';draw();
   const fail=m=>{if(id===asking){U.busy='';U.fault=m;draw()}};
   setTimeout(()=>{if(id===asking&&U.busy&&!mine())fail('Claude is taking a while. Keep waiting, or try again.')},PATIENCE);
-  claude??=await reach();
+  sampler??=await reach();
   if(id!==asking)return;
-  if(!claude)return fail("Claude can't be reached from here. Open the page in Claude, signed in, to play together.");
+  if(!sampler)return fail("Claude can't be reached from here. Open the page in Claude, signed in, to play together.");
   try{giving?await claudeClue(id):await claudeGuess(id)}
   catch(e){const c=e?.code;fail(e?.say||(c==='not_granted'?'Claude needs your permission to play. Reload the page to be asked again.':c==='rate_limited'?'Claude is taking a breather (usage limit). Try again in a little while.':c==='sampling_disabled'||c==='not_declared'?"Claude isn't available for this account.":'Claude lost the thread. Try again.'))}
  },

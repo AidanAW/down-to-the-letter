@@ -12,7 +12,7 @@ A cooperative word game for two phones. You share an old typewriter that is wear
 Both use the same rules, words and screens. Only the partner file differs. **This repo is the master copy.** Change the game here, then rebuild the solo version:
 
     python3 tools/build_solo.py      # writes dist/solo/, which is published as the artifact
-    python3 tests/solo.py            # plays it with scripted replies (needs playwright)
+    python3 tools/build_solo.py --open && python3 tests/solo.py            # plays it with scripted replies (needs playwright)
 
 ## Files
 

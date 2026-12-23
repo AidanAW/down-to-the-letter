@@ -1,12 +1,12 @@
-"""Plays the Claude version with scripted replies. Needs playwright. Run after tools/build_solo.py."""
+"""Plays the Claude version with scripted replies. Needs playwright. Run after tools/build_solo.py --open."""
 import functools, http.server, pathlib, threading
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-sv = http.server.ThreadingHTTPServer(('127.0.0.1', 8131), functools.partial(H, directory=str(root / 'dist' / 'solo')))
+sv = http.server.ThreadingHTTPServer(('127.0.0.1', 8131), functools.partial(H, directory=str(root / 'dist' / 'open')))
 threading.Thread(target=sv.serve_forever, daemon=True).start()
-STUB = '''window.Q=[];window.P=[];window.DB={};window.claude={use:async n=>{if(n==='db')return{collection:()=>({limit:()=>({get:async()=>({docs:[{data:()=>({word:'zebra',game:'g',solved:true})}]})})}),doc:p=>({set:async d=>{DB[p]=d}})};const f=async()=>{};f.json=async p=>{P.push(p);await new Promise(r=>setTimeout(r,40));const a=Q.shift();if(!a)throw{code:'upstream_error'};return a};return f}};'''
+STUB = '''window.Q=[];window.P=[];window.DB={};const host={use:async n=>{if(n==='db')return{collection:()=>({limit:()=>({get:async()=>({docs:[{data:()=>({word:'zebra',game:'g',solved:true})}]})})}),doc:p=>({set:async d=>{DB[p]=d}})};const f=async()=>{};f.json=async p=>{P.push(p);await new Promise(r=>setTimeout(r,40));const a=Q.shift();if(!a)throw{code:'upstream_error'};return a};return f}};Object.defineProperty(window,'claude',{value:host});'''
 with sync_playwright() as pw:
     p = pw.chromium.launch().new_page(viewport=dict(width=390, height=700), device_scale_factor=2)
     p.on('pageerror', lambda e: print('PAGEERR', e.stack[:400])); p.add_init_script(STUB)
@@ -52,10 +52,10 @@ with sync_playwright() as pw:
     ok('out of letters ends the game', G()['phase'] == 'over'); ok('log saved', p.evaluate("JSON.parse(localStorage['lowkey.log']).every(x=>x.sent)"))
     p.click('#go'); p.evaluate("()=>{S.n=10;S.offer=[{w:'hypochondriac',d:'outrageous'}];draw()}"); p.locator('.pick').first.click(); p.keyboard.type('sick'); q(dict(ideas=[], action='guess', guess='hypochondriac', note='!')); p.click('#go'); p.wait_for_function("S.phase==='over'"); W()
     ok('win shows the score', G()['won'] and 'Score: 57 uses' in p.inner_text('#paper') and G()['bestLeft'] == 57 and p.locator('#confetti b').count() == 34); p.wait_for_timeout(1300); p.screenshot(path='/tmp/win.png')
-    p.evaluate("()=>{const real=claude,st=setTimeout;window.setTimeout=(f,t)=>st(f,t===30000?300:t);window.calls=0;claude={json:()=>{calls++;return new Promise(r=>window.late=r)}};S.turn=0;S.phase='guess';S.word='debt';S.level='hard';S.won=false;S.clues=[{t:'OWE',i:0}];S.log=[];commit();window.sampler=real}"); W()
+    p.evaluate("()=>{const was=sampler,st=setTimeout;window.setTimeout=(f,t)=>st(f,t===30000?300:t);window.calls=0;sampler={json:()=>{calls++;return new Promise(r=>window.late=r)}};S.turn=0;S.phase='guess';S.word='debt';S.level='hard';S.won=false;S.clues=[{t:'OWE',i:0}];S.log=[];commit();window.was=was}"); W()
     p.evaluate("nextTimer()"); ok('changing the timer leaves Claude alone', p.evaluate('calls') == 1); p.wait_for_timeout(400)
     ok('a silent Claude offers a retry', p.inner_text('#go') == 'Try again' and p.is_visible('#go')); p.click('#go'); W(); ok('retry asks again', p.evaluate('calls') == 2); p.wait_for_timeout(400)
-    p.evaluate("late({ideas:[],action:'another',note:'sorry, dozed off'})"); W(); ok('a late answer still counts', G()['phase'] == 'clue' and p.inner_text('#go') == 'Send clue'); p.evaluate("()=>{claude=sampler;S.timer=0}")
+    p.evaluate("late({ideas:[],action:'another',note:'sorry, dozed off'})"); W(); ok('a late answer still counts', G()['phase'] == 'clue' and p.inner_text('#go') == 'Send clue'); p.evaluate("()=>{sampler=was;S.timer=0}")
     p.evaluate("()=>{S.turn=1;S.phase='wish';S.n=1;S.keys.E=0;S.word='';S.wish='';S.offer=[{w:'debt',d:'hard'}];S.clues=[];S.log=[];draw()}"); q(dict(choice='hard', clue='OWE', swap=dict(give=['Q', 'X', 'Z'], mend='E'))); p.locator('.pick').nth(2).click(); W()
     ok('Claude can swap too', G()['clues'] and G()['clues'][0]['t'] == 'OWE' and G()['swaps'] == 1)
     ok('no sideways scroll', p.evaluate('document.documentElement.scrollWidth<=innerWidth'))
