@@ -88,6 +88,7 @@ const PARTNER = {
   ai: false, prefix: 'dttl.',
   legal: 'Words, clues and notes are saved without names to help improve the game. They are not private, so leave personal details out.',
   seat: mySeat, name: () => other()?.name || 'Your partner', logName: s => s ? 'player 2' : 'player 1',
+  inRoom: () => !!room, leave,
   away: () => !!room && !!other() && !other().online,
   status: () => room && !online ? 'Reconnecting…' : '',
   start() { if (!room) return host(); if (other()) newGame(); },

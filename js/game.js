@@ -339,6 +339,7 @@ function draw() {
     say = S.won ? 'Take a bow, both of you.' : S.word && total() < MISS ? 'Out of letters on ' + S.word.toUpperCase() + '.' : 'Well played.';
     goT = 'Play again'; altT = 'Copy log';
   }
+  if (p === 'over' && PARTNER.inRoom?.()) P.append(card('Leave this room', 'New lobby', PARTNER.leave));
   if (!my && p !== 'repair' && p !== 'pick') say = tally;
   if (away && !my) say = who + ' is offline. The game will wait.';
   if (U.fault) { say = U.fault; goT = 'Try again'; goOn = true; altT = ''; idle = false; }
@@ -396,7 +397,9 @@ function drawKeys(p, my) {
 
 // ---------- timer ----------
 const timerText = () => !S.timer ? 'off' : S.timer % 60 ? S.timer + ' seconds' : N(S.timer / 60, 'minute');
-function nextTimer() { S.timer = TIMERS[(TIMERS.indexOf(S.timer) + 1) % TIMERS.length]; U.due = 0; U.mark = ''; commit(); }
+function nextTimer() { S.timer = TIMERS[(TIMERS.indexOf(S.timer) + 1) % TIMERS.length]; U.due = 0; U.mark = '';
+  S.rev++; store.set('game', S); PARTNER.push?.(); draw();      // not commit(): that would restart Claude's move
+}
 function clock() {                                // time left on this clue or guess, as text
   if (!S.timer || !typingNow() || (PARTNER.ai && !mine())) { U.due = 0; U.mark = ''; return ''; }
   const mark = S.gid + S.phase + S.turn + S.timer + S.log.filter(e => e.k !== 'swap').length;
@@ -463,14 +466,18 @@ function confetti() {                             // letters fall when you win
 }
 
 // ---------- dialogs and keyboard ----------
-function openRules() { $('quit').textContent = 'End this game'; $('rules').showModal(); $('rules').scrollTop = 0; }
+function openRules() {
+  $('quit').textContent = 'End this game'; $('leave').textContent = 'Leave this room'; $('leave').hidden = !PARTNER.inRoom?.();
+  $('rules').showModal(); $('rules').scrollTop = 0;
+}
 const where = () => S.phase === 'start' ? 'Before a game' : (S.phase === 'over' ? 'Game over' : S.n + ' solved') + (S.word ? ', ' + (iGive() || S.phase === 'repair' || S.phase === 'over' ? S.word + ' (' + S.level + ')' : S.level + ' word from ' + (PARTNER.ai ? 'Claude' : 'partner')) : '');
-$('go').onclick = go; $('alt').onclick = alt; $('help').onclick = openRules; $('shut').onclick = () => $('rules').close();
+$('go').onclick = go; $('alt').onclick = alt; $('help').onclick = openRules; $('shut2').onclick = $('shut').onclick = () => $('rules').close();
 $('swap').onclick = () => { U.swap = []; U.err = ''; draw(); };
 $('timer').onclick = nextTimer;
 $('sound').onclick = () => { store.set('sound', !store.get('sound', false)); sfx('bell'); draw(); };
 $('copy').onclick = e => copyLog(e.currentTarget); $('legal').textContent = PARTNER.legal;
 $('quit').onclick = e => { if (e.currentTarget.textContent === 'Really end it?') { $('rules').close(); over(); } else e.currentTarget.textContent = 'Really end it?'; };
+$('leave').onclick = e => { if (e.currentTarget.textContent === 'Really leave?') { $('rules').close(); PARTNER.leave(); } else e.currentTarget.textContent = 'Really leave?'; };
 $('quitword').onclick = e => { const b = e.currentTarget; if (b.textContent === 'Give up') b.textContent = total() < MISS ? 'End game?' : 'Lose 3?'; else giveUp(); };
 $('peek').onclick = () => { U.peek = U.peek != null ? null : S.clues.length - 1; draw(); };
 $('note').onclick = () => { $('nctx').textContent = 'About: ' + where() + '.'; $('ntext').value = store.get('draft', ''); $('notes').showModal(); };

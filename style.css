@@ -14,7 +14,7 @@ h1,h2,p{margin:0}
 #top{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:10px 14px 0}
 #bar{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--cream);font-weight:700;text-shadow:0 1px 3px rgba(20,8,0,.8);min-height:44px;padding:0 10px}
 #note{min-height:44px;border:0;background:none;font-size:16px;font-weight:700;text-shadow:inherit;margin-left:auto}
-#help{width:44px;height:44px;border:0;background:none;font-size:22px;text-shadow:inherit}
+#help{min-height:44px;padding:0 4px;border:0;background:none;font-size:16px;font-weight:700;text-shadow:inherit}
 #sheet{position:relative;flex:1;min-height:0;width:min(400px,84%);margin-bottom:-8px;display:flex;flex-direction:column}
 #sheet>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #paper{position:relative;flex:1;min-height:0;overflow-y:auto;padding:20px 24px 20px;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin;scrollbar-color:#a87a3c transparent}
@@ -77,6 +77,7 @@ dialog ul{margin:10px 0 16px;padding-left:20px;display:grid;gap:6px;font-size:16
 dialog div{display:flex;flex-wrap:wrap;gap:10px}
 dialog button{flex:1 1 120px;min-height:46px;border:2px solid #1f4f41;border-radius:12px;background:none;color:#1f4f41;font-weight:700}
 textarea{width:100%;padding:10px 12px;margin-bottom:12px;border:2px solid #8f6a35;border-radius:10px;background:#fff6dc;color:var(--ink);font:inherit;font-size:17px;resize:vertical}
+#opts{margin:12px 0 20px}#opts button{flex-basis:140px}#opts #shut{flex-basis:100%}
 dialog #nsave,dialog #shut{background:#1f4f41;color:#fff1d2}
 .k.fixed b{border-color:#9fe0b0;box-shadow:0 0 0 2px #9fe0b0}
 .field{display:grid;gap:4px;font-size:15px;font-weight:600;color:#57401f}
@@ -86,11 +87,15 @@ dialog #nsave,dialog #shut{background:#1f4f41;color:#fff1d2}
 .code{font:400 44px/1 'Special Elite','Courier New',monospace;letter-spacing:.16em;color:#1f4f41}
 
 /* nameplate on the roller */
-#plate{position:absolute;z-index:2;top:-15px;left:50%;transform:translateX(-50%);padding:7px 18px 5px;white-space:nowrap;border-radius:4px 7px 5px 8px;background:linear-gradient(#d8ba74,#b8954b);color:#2c1c0a;box-shadow:inset 0 0 0 2px rgba(60,35,10,.35),0 2px 5px rgba(0,0,0,.45);font:400 18px/1.15 'Special Elite','Courier New',monospace}
+#plate{position:absolute;z-index:2;top:-17px;left:50%;transform:translateX(-50%);width:252px;height:36px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+#plate svg{position:absolute;inset:0;width:100%;height:100%}
+#plate span{position:relative;padding-top:3px;white-space:nowrap;font:400 18px/1 'Special Elite','Courier New',monospace;color:#f3d995;text-shadow:-.6px -.8px 0 #fff3c9,.7px .9px 0 #5a3c10,1.2px 1.7px 0 #3a2508,1.6px 2.6px 2px rgba(20,10,0,.75)}
 #inner{padding-top:26px}
 .k.given b{border-color:#ff9a76;box-shadow:0 0 0 2px #ff9a76}
 .hurry{color:#ffb08a}
-/* movement */
+/* movement. Anything that moves gets its own layer, so the textured art under it is not redrawn */
+#candle{position:absolute;inset:0 0 auto;height:calc(100% - var(--m) + 8px);width:100%;pointer-events:none;will-change:transform}
+#sheet,#roller,#sheet>svg,#machine>svg,#scene{will-change:transform}
 .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flicker 2.3s ease-in-out infinite}
 .flame+.flame{animation-duration:1.7s}
 .glow{animation:glow 3.1s ease-in-out infinite}
@@ -103,4 +108,4 @@ dialog #nsave,dialog #shut{background:#1f4f41;color:#fff1d2}
 #confetti b{position:absolute;top:-44px;width:34px;height:34px;padding-top:4px;display:flex;align-items:center;justify-content:center;border:2px solid #b18b4c;border-radius:50%;background:#efdcae;color:#2a2418;font:400 19px/1 'Special Elite','Courier New',monospace;animation:fall 3s linear both}
 @keyframes fall{to{transform:translateY(110vh) rotate(var(--spin))}}
 @media (prefers-reduced-motion:reduce){.flame,.glow,.stamp,#confetti b{animation:none!important}}
-@media(max-height:620px){#inner{padding-top:20px}#plate{font-size:15px;top:-12px;padding:5px 14px 3px}}
+@media(max-height:620px){#inner{padding-top:20px}#plate{width:216px;height:30px;top:-14px}#plate span{font-size:15px}}
