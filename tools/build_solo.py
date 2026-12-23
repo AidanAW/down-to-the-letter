@@ -15,7 +15,7 @@ shutil.rmtree(out, ignore_errors=True)
 page = (root / 'index.html').read_text()
 page = re.sub(r'<!-- partner:.*?<!-- /partner -->', '<script src="js/partner-claude.js"></script>', page, flags=re.S)
 page = re.sub(r'<meta name="description"[^>]*>', '<meta name="claude:search" content="Down to the Letter is a two-player cooperative word game, here played with Claude as your partner. You type clues on a worn typewriter whose letters run out, guess each other\'s secret nouns, and earn repairs. It looks like a green typewriter with a parchment sheet by a cottage window at dusk. In the spirit of Codenames Duet or Articulate, with rationed letters.">', page)
-JS = ['js/words.js', 'js/rules.js', 'js/partner-claude.js', 'js/game.js']
+JS = ['js/words.js', 'js/rules.js', 'js/partner-claude.js', 'js/sound.js', 'js/game.js']
 if not apart:
     page = re.sub(r'(<script src="js/[^"]*"></script>\s*)+', '<script src="js/all.js"></script>\n', page)
     assert page.count('<script') == 1

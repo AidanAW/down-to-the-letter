@@ -162,7 +162,7 @@ const count = l => [...U.draft].filter(x => x === l).length;
 function tapKey(l) {
   if (!mine()) return;
   const p = S.phase;
-  sfx('key');
+  sfx(l === ' ' ? 'space' : 'key');
   if (U.swap) {
     const w = U.swap;
     if (l === ' ') return;
@@ -184,6 +184,7 @@ function tapKey(l) {
   commit();
 }
 function back() {
+  sfx('space');
   if (!mine()) return;
   if (U.swap) { U.swap.pop(); return draw(); }
   if (S.phase === 'clue' || S.phase === 'guess') { U.draft = U.draft.slice(0, -1); U.err = ''; return draw(); }
@@ -419,24 +420,18 @@ setInterval(() => {
 }, 500);
 
 // ---------- sound and movement ----------
-let audio = null, shown = { log: 0, phase: '', gid: '' };
-function sfx(kind) {                              // small made-up sounds, no files needed
+let audio = null, speaker = null, shown = { log: 0, phase: '', gid: '' };
+function sfx(kind, extra) {                       // the sounds themselves are in sound.js
   if (!store.get('sound', false)) return;
   try {
-    audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
-    const t = audio.currentTime, note = (f, at, len, vol, type = 'sine') => {
-      const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + len);
-      o.connect(g).connect(audio.destination); o.start(t + at); o.stop(t + at + len);
-    };
-    if (kind === 'key') { note(1500 + Math.random() * 300, 0, .025, .05, 'square'); note(180, .005, .05, .12, 'triangle'); }
-    if (kind === 'bell') { note(2093, 0, .9, .12); note(4186, 0, .5, .04); }
-    if (kind === 'miss') { note(150, 0, .22, .2, 'triangle'); note(110, .1, .3, .2, 'triangle'); }
-    if (kind === 'mend') { note(660, 0, .12, .09); note(990, .08, .2, .09); }
-    if (kind === 'solved') [523, 659, 784].forEach((f, i) => note(f, i * .1, .35, .1));
-    if (kind === 'won') [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .12, .6, .1));
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      const g = audio.createGain(); g.gain.value = 1.1; speaker = audio.createDynamicsCompressor(); g.connect(speaker); speaker.connect(audio.destination); speaker = g;
+    }
+    audio.resume(); if (kind) playSound(audio, speaker, kind, audio.currentTime + .005, extra);
   } catch {}
 }
+addEventListener('pointerdown', () => { if (!audio || audio.state !== 'running') sfx(''); });   // phones only allow sound after a touch
 function effects() {                              // react once to whatever is new since the last drawing
   const typed = typingNow() && mine() ? U.draft.length : 0;
   $('sheet').style.transform = typed ? 'translateX(' + -Math.min(typed, 16) + 'px)' : '';
@@ -444,11 +439,12 @@ function effects() {                              // react once to whatever is n
   const same = shown.gid === S.gid, last = S.log.at(-1), grew = same && S.log.length > shown.log && playingPhase();
   if (grew) {
     const all = $('paper').querySelectorAll('.clue,.miss,.hand'); all[all.length - 1]?.classList.add('stamp');
-    if (last.k === 'clue') { [...$('paper').querySelectorAll('.clue')].at(-1)?.classList.add('stamp'); sfx('bell'); }
+    if (last.k === 'clue') { [...$('paper').querySelectorAll('.clue')].at(-1)?.classList.add('stamp'); iGive() ? sfx('send') : sfx('typed', letters(last.t).length); }
     if (last.k === 'miss') sfx('miss');
   }
   if (shown.phase !== S.phase && shown.phase) {
     if (S.phase === 'repair') sfx('solved');
+    if (S.phase === 'wear' && S.after === 'next') sfx('giveup');
     if (S.phase === 'over' && S.won) { sfx('won'); confetti(); }
   }
   shown = { log: S.log.length, phase: S.phase, gid: S.gid };
@@ -474,7 +470,7 @@ const where = () => S.phase === 'start' ? 'Before a game' : (S.phase === 'over' 
 $('go').onclick = go; $('alt').onclick = alt; $('help').onclick = openRules; $('shut2').onclick = $('shut').onclick = () => $('rules').close();
 $('swap').onclick = () => { U.swap = []; U.err = ''; draw(); };
 $('timer').onclick = nextTimer;
-$('sound').onclick = () => { store.set('sound', !store.get('sound', false)); sfx('bell'); draw(); };
+$('sound').onclick = () => { store.set('sound', !store.get('sound', false)); sfx('sample'); draw(); };
 $('copy').onclick = e => copyLog(e.currentTarget); $('legal').textContent = PARTNER.legal;
 $('quit').onclick = e => { if (e.currentTarget.textContent === 'Really end it?') { $('rules').close(); over(); } else e.currentTarget.textContent = 'Really end it?'; };
 $('leave').onclick = e => { if (e.currentTarget.textContent === 'Really leave?') { $('rules').close(); PARTNER.leave(); } else e.currentTarget.textContent = 'Really leave?'; };
