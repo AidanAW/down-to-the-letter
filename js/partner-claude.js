@@ -6,7 +6,7 @@ const PARTNER={
  legal:'Your play log and notes are saved with this page, so Claude can read them when you ask in chat.',
  seat:()=>0,name:()=>'Claude',logName:s=>s?'claude':'you',
  start:()=>newGame(),
- drawStart(P,add){add('h1','','Down to the Letter');add('p','','A word game for two on a typewriter that is wearing out.');add('p','','Give clues, spend letters, and solve as many words as you can before they run dry.');add('p','hand',"Claude's in the other chair.");return{go:'Start'}},
+ drawStart(P,add){add('h1','','Down to the Letter');add('p','','A word game for two on a typewriter that is wearing out.');add('p','','Give clues, spend letters, and solve as many words as you can before they run dry.');add('p','hand',"Claude's in the other chair.");P.append(card('Timer for your turns',timerText(),nextTimer));return{go:'Start'}},
  stop(){asking++},
  async save(kind,id,data){this.db??=await(window.claude?.use?.('db')??null);if(!this.db)return false;await this.db.doc(kind+'/'+id).set(data);return true},
  async recall(){                                  // browser storage can be cleared, so rebuild from the saved log
@@ -27,7 +27,7 @@ const PARTNER={
  },
  boot(){
   window.claude?.hot?.snapshot?.(()=>S);
-  const boot=d=>{const g=d?.phase?d:store.get('game',null);if(g?.keys&&g.v===5)S=g;S.best=Math.max(S.best||0,store.get('best',0));this.recall();if(!mine())U.fault='Picked up where you left off.';draw()};
+  const boot=d=>{const g=d?.phase?d:store.get('game',null);if(g?.keys&&g.v===5)S={...fresh(),...g};S.best=Math.max(S.best||0,store.get('best',0));this.recall();if(!mine())U.fault='Picked up where you left off.';draw()};
   window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
  },
 };
@@ -35,7 +35,7 @@ const PARTNER={
 const BRIEF='Down to the Letter is a warm two-player cooperative word game. One player gives short clues to a secret common English noun (it may be abstract) by typing on a worn typewriter. Every letter typed uses up that key, and the pair shares the keys for the whole game, so clues may be squashed (vowels dropped, endings cut, texting style) as well as real words. Spaces are free, so a clue may be a few words. Clues hint at MEANING, never at the spelling or sound of the secret word.';
 const keysText=()=>'Uses left per key: '+[...LET].map(l=>l+S.keys[l]).join(' ')+'. Total '+total()+'.';
 const worn=i=>{const h=S.clues[i]?.had,d=h?[...LET].filter(l=>!h[l]):[];return d.length?' (keys already worn out then: '+d.join(' ')+')':''};
-const story=()=>S.log.filter(e=>e.k!=='note'||S.turn===0).map(e=>e.k==='note'?'Your note to your partner: '+e.t:e.k==='ideas'?'Other ideas you considered then: '+e.t:e.k==='clue'?'Clue: '+e.t+worn(e.i):e.k==='miss'?'Wrong guess: '+e.t.slice(4):e.k==='form'?'Guess '+e.g+': the right idea but the wrong form of the word':e.k==='again'?'Clue-giver asked for another guess':'Guesser asked for another clue').join('\n');
+const story=()=>S.log.filter(e=>e.k!=='note'||S.turn===0).map(e=>e.k==='note'?'Your note to your partner: '+e.t:e.k==='ideas'?'Other ideas you considered then: '+e.t:e.k==='clue'?'Clue: '+e.t+worn(e.i):e.k==='miss'?'Wrong guess: '+e.t.slice(4):e.k==='form'?'Guess '+e.g+': the right idea but the wrong form of the word':e.k==='again'?'Clue-giver asked for another guess':e.k==='swap'?'Clue-giver swapped letters: '+e.t:e.k==='time'?'The clock ran out and three uses were lost':'Guesser asked for another clue').join('\n');
 async function claudeGuess(id){
  const last=total()===0||S.force;
  const a=await claude.json(BRIEF+`
@@ -66,15 +66,17 @@ You are the CLUE-GIVER.
 ${first?`Choose one of these secret words:\n${S.offer.filter(o=>o.d!==TOP||S.wish===TOP).map(o=>`- ${o.d}: ${o.w} (${prize(o.d)}${RARE[o.w]?'; meaning: '+RARE[o.w]:''})`).join('\n')}\nYour partner asked for: ${S.wish}. Follow that unless the letters left make it a clearly bad idea.`:`The secret word is "${S.word}" (${S.level}).\nSo far:\n${story()}\nYour next clue must add NEW information that separates the word from the wrong guesses.`}
 ${keysText()}
 Rules for the clue: letters A to Z and spaces only, one to three words. Count each letter: you cannot use a key more times than it has uses left. It must not contain, abbreviate, rhyme with, sound like or resemble the secret word or its start.
-Prefer the shortest clue a human would really understand; usually one word is best. When the word is solved, each different real dictionary word of 3+ letters in the clues earns 2 repairs, so squash a word only when keys are missing or it saves more than 2 letters.${extra}
-Reply with only JSON: {${first?'"choice":"the level you chose",':''}"clue":"CLUE"}`,{cache:false});
+Prefer the shortest clue a human would really understand; usually one word is best. When the word is solved, each different real dictionary word of 3+ letters in the clues earns 2 repairs, so squash a word only when keys are missing or it saves more than 2 letters.
+If you are missing a letter that would make a much better clue, you may first swap: give up any ${SWAP} uses (best from letters nobody needs, such as Q, X, Z, J) to mend one key by one use, never above ${USES.common} for ${COMMON.split('').join(' ')} or ${USES.other} for the rest. Only do it when it clearly helps.${extra}
+Reply with only JSON: {${first?'"choice":"the level you chose",':''}"clue":"CLUE","swap":null or {"give":["Q","X","Z"],"mend":"E"}}`,{cache:false});
   if(id!==asking)return;
   const c=String(a?.clue??'').toUpperCase().replace(/[^A-Z]+/g,' ').trim();
   const o=first?S.offer.find(x=>x.d===a?.choice):{w:S.word,d:S.level};
+  const give=Array.isArray(a?.swap?.give)?a.swap.give.map(x=>String(x).toUpperCase()):[],mend=String(a?.swap?.mend??'').toUpperCase(),swapped=give.length?swapKeys(S.keys,give,mend):null,have=swapped||S.keys;
   const need={};for(const l of letters(c))need[l]=(need[l]||0)+1;
-  const short=Object.keys(need).filter(l=>need[l]>S.keys[l]);
+  const short=Object.keys(need).filter(l=>need[l]>have[l]);
   const bad=!o?'Choose one of the listed levels.':!c?'The clue was empty.':c.length>28?'Too long.':short.length?`There are not enough uses left of: ${short.join(', ')}.`:S.clues.some(x=>x.t===c)?'That clue was already given.':dodgy(c,o.w);
-  if(!bad){S.word=o.w;S.level=o.d;giveClue(c);return commit()}
+  if(!bad){S.word=o.w;S.level=o.d;if(swapped)doSwap(give,mend);giveClue(c);return commit()}
   extra=`\nYour previous attempt "${c}" was rejected: ${bad} Try a different clue.`}
  throw{say:'Claude keeps jamming the typewriter on this one. Try again.'}}
 

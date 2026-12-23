@@ -49,7 +49,7 @@ function watch(code) {
 function take(v, force) {                         // the other phone moved
   if (!force && v.rev <= S.rev) return;
   const was = S.phase + S.turn + S.gid + S.n;
-  S = JSON.parse(v.json);
+  S = { ...fresh(), ...JSON.parse(v.json) };
   if (was !== S.phase + S.turn + S.gid + S.n) U = freshU();
   draw();
 }
@@ -105,6 +105,7 @@ const PARTNER = {
           catch (e) { if (e.name !== 'AbortError') b.textContent = link(); }
         };
       }
+      P.append(card('Timer', timerText(), nextTimer));
       const l = add('button', 'pick', 'Leave this room'); l.type = 'button'; l.onclick = leave;
       return { go: other() ? 'Start the game' : 'Waiting for a partner', on: !!other(), say: other() ? 'Either of you can start.' : '' };
     }

@@ -18,7 +18,7 @@ Both use the same rules, words and screens. Only the partner file differs. **Thi
 
 | File | What it is |
 |---|---|
-| `js/rules.js` | Numbers to tune (uses, repairs, bonuses) and the spelling checks |
+| `js/rules.js` | Numbers to tune (uses, repairs, swap, timer) and the spelling checks |
 | `js/words.js` | About 1,800 words by difficulty, outrageous words, and close relatives of each word |
 | `js/game.js` | State, moves and screens |
 | `js/partner-phone.js` | The other player on another phone: rooms, syncing, reconnecting |

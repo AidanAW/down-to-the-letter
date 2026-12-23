@@ -8,7 +8,9 @@ const WORD_BONUS = 2;                             // extra repairs per real word
 const MISS = 3;                                   // uses worn out by a wrong guess, or by giving up
 const GATE = 10;                                  // words solved before outrageous words appear
 const LEGS = 20;                                  // below this many uses, solving earns double
-const RULES_VERSION = 4;                          // recorded in the play log; raise it when rules change
+const SWAP = 3;                                   // uses given up to mend one key of your choice, while cluing
+const TIMERS = [0, 60, 90, 120, 180];             // seconds allowed per clue or guess; 0 is off
+const RULES_VERSION = 5;                          // recorded in the play log; raise it when rules change
 
 const FREQ = { E: 12.7, T: 9.1, A: 8.2, O: 7.5, I: 7, N: 6.7, S: 6.3, H: 6.1, R: 6, D: 4.3, L: 4, C: 2.8, U: 2.8, M: 2.4, W: 2.4, F: 2.2, G: 2, Y: 2, P: 1.9, B: 1.5, V: 1, K: .8, J: .15, X: .15, Q: .1, Z: .07 };
 const max = l => COMMON.includes(l) ? USES.common : USES.other;
@@ -63,6 +65,15 @@ const plural = (a, b) => a === b + 's' || a === b + 'es' || (b.endsWith('y') && 
 const SAME = { pajamas: 'pyjamas', yogurt: 'yoghurt', eggplant: 'aubergine', lasagna: 'lasagne', licorice: 'liquorice', chili: 'chilli', mustache: 'moustache', armor: 'armour', theater: 'theatre', donut: 'doughnut', harbor: 'harbour', judgment: 'judgement', skepticism: 'scepticism', whiskey: 'whisky', neighbor: 'neighbour', beet: 'beetroot', favor: 'favour', humor: 'humour', honor: 'honour', rumor: 'rumour', omelet: 'omelette', flavor: 'flavour', maths: 'mathematics' };
 const match = (g, s) => { g = g.toLowerCase(); g = SAME[g] || g; return g === s || plural(g, s) || plural(s, g) || (s.length > 4 && !real(g) && dist(g, s) <= (s in RARE && s.length > 7 ? 2 : 1)); };
 const related = (g, s) => (FAMILY[s] || '').split(' ').includes(g.toLowerCase());
+
+// ---------- swapping letters ----------
+function swapKeys(keys, out, into) {              // the keys after a swap, or null if it isn't allowed
+  if (out.length !== SWAP || !LET.includes(into) || !into) return null;
+  const k = { ...keys };
+  for (const l of out) { if (!(k[l] > 0)) return null; k[l]--; }
+  if (out.includes(into) || k[into] >= max(into)) return null;
+  k[into]++; return k;
+}
 
 // ---------- which letters matter ----------
 const leastUseful = keys => [...LET].filter(l => keys[l]).sort((a, b) => keys[b] / FREQ[b] - keys[a] / FREQ[a])[0];
