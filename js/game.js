@@ -426,7 +426,7 @@ function sfx(kind, extra) {                       // the sounds themselves are i
   try {
     if (!audio) {
       audio = new (window.AudioContext || window.webkitAudioContext)();
-      const g = audio.createGain(); g.gain.value = 1.1; speaker = audio.createDynamicsCompressor(); g.connect(speaker); speaker.connect(audio.destination); speaker = g;
+      const g = audio.createGain(); g.gain.value = .95; speaker = audio.createDynamicsCompressor(); g.connect(speaker); speaker.connect(audio.destination); speaker = g;
     }
     audio.resume(); if (kind) playSound(audio, speaker, kind, audio.currentTime + .005, extra);
   } catch {}
