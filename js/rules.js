@@ -60,7 +60,8 @@ function dodgy(clue, s) {                         // the same for a whole clue
 
 // ---------- guesses ----------
 const plural = (a, b) => a === b + 's' || a === b + 'es' || (b.endsWith('y') && a === b.slice(0, -1) + 'ies');
-const match = (g, s) => { g = g.toLowerCase(); return g === s || plural(g, s) || plural(s, g) || (s.length > 4 && !real(g) && dist(g, s) <= (s in RARE && s.length > 7 ? 2 : 1)); };
+const SAME = { pajamas: 'pyjamas', yogurt: 'yoghurt', eggplant: 'aubergine', lasagna: 'lasagne', licorice: 'liquorice', chili: 'chilli', mustache: 'moustache', armor: 'armour', theater: 'theatre', donut: 'doughnut', harbor: 'harbour', judgment: 'judgement', skepticism: 'scepticism', whiskey: 'whisky', neighbor: 'neighbour', beet: 'beetroot', favor: 'favour', humor: 'humour', honor: 'honour', rumor: 'rumour', omelet: 'omelette', flavor: 'flavour', maths: 'mathematics' };
+const match = (g, s) => { g = g.toLowerCase(); g = SAME[g] || g; return g === s || plural(g, s) || plural(s, g) || (s.length > 4 && !real(g) && dist(g, s) <= (s in RARE && s.length > 7 ? 2 : 1)); };
 const related = (g, s) => (FAMILY[s] || '').split(' ').includes(g.toLowerCase());
 
 // ---------- which letters matter ----------

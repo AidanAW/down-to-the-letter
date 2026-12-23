@@ -9,6 +9,13 @@ const PARTNER={
  drawStart(P,add){add('h1','','Down to the Letter');add('p','','A word game for two on a typewriter that is wearing out.');add('p','','Give clues, spend letters, and solve as many words as you can before they run dry.');add('p','hand',"Claude's in the other chair.");return{go:'Start'}},
  stop(){asking++},
  async save(kind,id,data){this.db??=await(window.claude?.use?.('db')??null);if(!this.db)return false;await this.db.doc(kind+'/'+id).set(data);return true},
+ async recall(){                                  // browser storage can be cleared, so rebuild from the saved log
+  try{this.db??=await(window.claude?.use?.('db')??null);const snap=await this.db.collection('words').limit(1000).get(),n={};
+   const got=snap.docs.map(d=>d.data());for(const h of got)if(h.solved)n[h.game]=(n[h.game]||0)+1;
+   store.set('used',[...new Set([...store.get('used',[]),...got.map(h=>h.word)])]);
+   const best=Math.max(0,S.best||0,...Object.values(n));if(best>(S.best||0)){S.best=best;store.set('best',best);if(S.phase==='start'||S.phase==='over')draw()}
+  }catch{}
+ },
  async act(){                                     // Claude's move
   const id=++asking,giving=S.turn===1;
   U.busy=giving?(S.word?'Claude is tapping away…':'Claude is choosing a word…'):'Claude is thinking…';U.fault='';draw();
@@ -20,7 +27,7 @@ const PARTNER={
  },
  boot(){
   window.claude?.hot?.snapshot?.(()=>S);
-  const boot=d=>{const g=d?.phase?d:store.get('game',null);if(g?.keys&&g.v===5)S=g;S.best=Math.max(S.best||0,store.get('best',0));if(!mine())U.fault='Picked up where you left off.';draw()};
+  const boot=d=>{const g=d?.phase?d:store.get('game',null);if(g?.keys&&g.v===5)S=g;S.best=Math.max(S.best||0,store.get('best',0));this.recall();if(!mine())U.fault='Picked up where you left off.';draw()};
   window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
  },
 };

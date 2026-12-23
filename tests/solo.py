@@ -6,7 +6,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 sv = http.server.ThreadingHTTPServer(('127.0.0.1', 8131), functools.partial(H, directory=str(root / 'dist' / 'solo')))
 threading.Thread(target=sv.serve_forever, daemon=True).start()
-STUB = '''window.Q=[];window.P=[];window.DB={};window.claude={use:async n=>{if(n==='db')return{doc:p=>({set:async d=>{DB[p]=d}})};const f=async()=>{};f.json=async p=>{P.push(p);await new Promise(r=>setTimeout(r,40));const a=Q.shift();if(!a)throw{code:'upstream_error'};return a};return f}};'''
+STUB = '''window.Q=[];window.P=[];window.DB={};window.claude={use:async n=>{if(n==='db')return{collection:()=>({limit:()=>({get:async()=>({docs:[{data:()=>({word:'zebra',game:'g',solved:true})}]})})}),doc:p=>({set:async d=>{DB[p]=d}})};const f=async()=>{};f.json=async p=>{P.push(p);await new Promise(r=>setTimeout(r,40));const a=Q.shift();if(!a)throw{code:'upstream_error'};return a};return f}};'''
 with sync_playwright() as pw:
     p = pw.chromium.launch().new_page(viewport=dict(width=390, height=700), device_scale_factor=2)
     p.on('pageerror', lambda e: print('PAGEERR', e.stack[:400])); p.add_init_script(STUB)
@@ -16,6 +16,9 @@ with sync_playwright() as pw:
     G = lambda: p.evaluate('S'); say = lambda: p.inner_text('#msg')
     def ok(name, cond): print('ok  ' if cond else 'FAIL', name)
     p.screenshot(path='/tmp/solo1.png')
+    ok('remembers words already played', 'zebra' in p.evaluate("JSON.parse(localStorage['lowkey.used'])") and G()['best'] == 1)
+    ok('no repeats until a list runs out', p.evaluate("(()=>{const seen=[];S.used=[];for(let i=0;i<340;i++)seen.push(...makeOffer().map(o=>o.w));const r=new Set(seen).size===seen.length&&!seen.includes('zebra');S.used=[];localStorage.removeItem('lowkey.used');return r})()"))
+    ok('spelling variants count', p.evaluate("match('YOGURT','yoghurt')&&match('PAJAMAS','pyjamas')"))
     p.click('#go'); ok('player picks first', p.locator('.pick').count() == 3)
     p.evaluate("()=>{S.offer=[{w:'optimist',d:'hard'}];draw()}"); p.locator('.pick').first.click()
     p.keyboard.type('sunny man'); q(dict(ideas=['a', 'b'], action='another', guess='', note='sunny who?')); p.click('#go'); W()

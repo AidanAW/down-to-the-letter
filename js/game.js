@@ -11,7 +11,7 @@ const store = {
 
 // ---------- state ----------
 const freshU = () => ({ draft: '', err: '', peek: null, busy: '', fault: '' });
-const fresh = () => ({ rev: 0, v: 5, phase: 'start', n: 0, turn: 0, keys: Object.fromEntries([...LET].map(l => [l, max(l)])), looked: false, offer: [], word: '', level: '', wish: '', clues: [], log: [], wrong: [], forms: [], stack: [], owed: 0, earned: 0, bonus: 0, spent: 0, had0: 61, force: false, after: '', tell: '', note: '', hist: [], best: 0, gid: '', won: false });
+const fresh = () => ({ rev: 0, v: 5, phase: 'start', n: 0, turn: 0, keys: Object.fromEntries([...LET].map(l => [l, max(l)])), looked: false, offer: [], word: '', level: '', wish: '', clues: [], log: [], wrong: [], forms: [], stack: [], owed: 0, earned: 0, bonus: 0, spent: 0, had0: 61, force: false, after: '', tell: '', note: '', hist: [], best: 0, gid: '', won: false, used: [] });
 let S = fresh(), U = freshU();
 
 const me = () => PARTNER.seat();
@@ -41,18 +41,19 @@ function commit() {                               // call after every change to 
 
 // ---------- the course of a game ----------
 function newGame() {
-  const best = Math.max(S.best || 0, PARTNER.ai ? store.get('best', 0) : 0), rev = S.rev;
-  S = fresh(); S.rev = rev; S.best = best; S.gid = Date.now().toString(36);
+  const best = Math.max(S.best || 0, PARTNER.ai ? store.get('best', 0) : 0), rev = S.rev, used = S.used || [];
+  S = fresh(); S.rev = rev; S.used = used; S.best = best; S.gid = Date.now().toString(36);
   newWord();
 }
 function makeOffer() {
-  const used = store.get('used', []);
+  // Words this pair has been offered travel with the game, and each phone also remembers its own.
+  const used = [...new Set([...(S.used || []), ...store.get('used', [])])];
   const offer = (S.n >= GATE ? [...LEVELS, TOP] : LEVELS).map(d => {
     let pool = LIB[d].filter(w => !used.includes(w));
     if (!pool.length) { pool = LIB[d]; for (const w of pool) { const i = used.indexOf(w); if (i >= 0) used.splice(i, 1); } }
     return { w: pool[Math.random() * pool.length | 0], d };
   });
-  used.push(...offer.map(x => x.w)); store.set('used', used);
+  used.push(...offer.map(x => x.w)); store.set('used', used); S.used = used;
   return offer;
 }
 function newWord() {
